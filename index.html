@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MillERP - Система управления мельницей</title>
+  <script src="https://cdn.jsdelivr.net/npm/vue@3.3.4/dist/vue.global.prod.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vuex@4.1.0/dist/vuex.global.prod.js"></script>
+  <style>
+    [v-cloak] { display: none; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f1f5f9; color: #1e293b; }
+    .flex { display: flex; }
+    .flex-col { flex-direction: column; }
+    .flex-1 { flex: 1; }
+    .items-center { align-items: center; }
+    .justify-between { justify-content: space-between; }
+    .gap-3 { gap: 0.75rem; }
+    .gap-4 { gap: 1rem; }
+    .grid { display: grid; }
+    .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+    .w-full { width: 100%; }
+    .w-64 { width: 16rem; }
+    .min-h-screen { min-height: 100vh; }
+    .p-4 { padding: 1rem; }
+    .p-6 { padding: 1.5rem; }
+    .mb-2 { margin-bottom: 0.5rem; }
+    .mb-4 { margin-bottom: 1rem; }
+    .mb-6 { margin-bottom: 1.5rem; }
+    .text-xl { font-size: 1.25rem; }
+    .text-2xl { font-size: 1.5rem; }
+    .text-3xl { font-size: 1.875rem; }
+    .text-sm { font-size: 0.875rem; }
+    .font-bold { font-weight: 700; }
+    .text-white { color: #fff; }
+    .text-slate-400 { color: #94a3b8; }
+    .text-slate-600 { color: #475569; }
+    .text-slate-800 { color: #1e293b; }
+    .bg-white { background-color: #fff; }
+    .bg-slate-800 { background-color: #1e293b; }
+    .bg-slate-700 { background-color: #334155; }
+    .bg-blue-600 { background-color: #2563eb; }
+    .bg-slate-200 { background-color: #e2e8f0; }
+    .border-slate-700 { border-color: #334155; }
+    .border-t { border-top-width: 1px; }
+    .rounded-lg { border-radius: 0.5rem; }
+    .shadow-sm { box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); }
+    .fixed { position: fixed; }
+    .inset-y-0 { top: 0; bottom: 0; }
+    .left-0 { left: 0; }
+    .z-50 { z-index: 50; }
+    .transition-all { transition: all 0.3s; }
+    .-translate-x-full { transform: translateX(-100%); }
+    .translate-x-0 { transform: translateX(0); }
+    .overflow-auto { overflow: auto; }
+    .card { background: white; border-radius: 0.75rem; box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); border: 1px solid #e2e8f0; padding: 1.5rem; }
+    .btn-primary { background: #2563eb; color: white; padding: 0.75rem 1.5rem; border-radius: 0.5rem; font-weight: 500; border: none; cursor: pointer; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .sidebar-link { display: flex; align-items: center; gap: 0.75rem; width: 100%; padding: 0.75rem; border-radius: 0.5rem; margin-bottom: 0.5rem; color: #cbd5e1; text-decoration: none; }
+    .sidebar-link:hover { background: #334155; }
+    .sidebar-link.active { background: #2563eb; color: white; }
+    input[type="number"], input[type="range"] {
+      width: 100%;
+      padding: 0.75rem;
+      border: 1px solid #cbd5e1;
+      border-radius: 0.5rem;
+      font-size: 1rem;
+    }
+    input[type="number"]:focus {
+      outline: none;
+      border-color: #2563eb;
+    }
+    input[type="checkbox"] {
+      width: 1.25rem;
+      height: 1.25rem;
+      cursor: pointer;
+    }
+    .space-y-4 > * + * { margin-top: 1rem; }
+    .bg-blue-50 { background-color: #eff6ff; }
+    .bg-orange-50 { background-color: #fff7ed; }
+    .bg-gradient-blue { background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); }
+    .bg-gradient-green { background: linear-gradient(135deg, #10b981 0%, #059669 100%); }
+    .bg-gradient-orange { background: linear-gradient(135deg, #f97316 0%, #ea580c 100%); }
+    .bg-gradient-purple { background: linear-gradient(135deg, #a855f7 0%, #9333ea 100%); }
+    .text-blue-600 { color: #2563eb; }
+    .text-green-600 { color: #16a34a; }
+    .text-orange-600 { color: #ea580c; }
+    .text-red-600 { color: #dc2626; }
+    .border-2 { border-width: 2px; }
+    .border-orange-300 { border-color: #fdba74; }
+    .border-slate-200 { border-color: #e2e8f0; }
+    .rounded-xl { border-radius: 0.75rem; }
+    .shadow-lg { box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1); }
+    .h-2 { height: 0.5rem; }
+    .bg-slate-100 { background-color: #f1f5f9; }
+    .text-xs { font-size: 0.75rem; }
+    .font-medium { font-weight: 500; }
+    .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+    .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+    .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .gap-2 { gap: 0.5rem; }
+    .mt-4 { margin-top: 1rem; }
+    .mb-1 { margin-bottom: 0.25rem; }
+    .mb-3 { margin-bottom: 0.75rem; }
+    .text-center { text-align: center; }
+    .text-right { text-align: right; }
+    @media (min-width: 640px) {
+      .sm\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .sm\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <div id="app" v-cloak></div>
+
+  <script>
+    var createApp = Vue.createApp;
+    var createStore = Vuex.createStore;
+
+    var store = createStore({
+      state: function() {
+        return {
+          user: { role: 'director', name: 'Директор', id: 12345 },
+          products: [
+            { id: 1, name: 'Курпа', type: 'raw', unit: 'кг', warehouse: 1 },
+            { id: 2, name: 'Мука 1 сорт', type: 'product', bagWeight: 50, salePrice: 150, stage: 1, fromProduct: 'Курпа' }
+          ],
+          batches: [],
+          warehouse: [],
+          expenses: [],
+          clients: [],
+          sales: [],
+          draft: {
+            testKg: 1000,
+            purchasePrice: 155,
+            serviceCost: 13,
+            targetProfitability: 35,
+            products: [
+              { name: 'Курпа 2 размера', bags: 0, remainder: 0, bagWeight: 50, salePrice: 260, constantPrice: false },
+              { name: 'Ем (корм)', bags: 0, remainder: 0, bagWeight: 40, salePrice: 110, constantPrice: true },
+              { name: 'Сечка', bags: 0, remainder: 0, bagWeight: 50, salePrice: 80, constantPrice: false },
+              { name: 'Сечка мука', bags: 0, remainder: 0, bagWeight: 40, salePrice: 300, constantPrice: false }
+            ]
+          }
+        };
+      },
+      
+      getters: {
+        activeBatch: function(state) {
+          return state.batches.find(function(b) { return b.status === 'active'; });
+        },
+        
+        draftCalculations: function(state) {
+          var draft = state.draft;
+          var costPerKg = draft.purchasePrice + draft.serviceCost;
+          
+          var totalProduced = 0;
+          for (var i = 0; i < draft.products.length; i++) {
+            totalProduced += (draft.products[i].bags * draft.products[i].bagWeight) + draft.products[i].remainder;
+          }
+          
+          if (totalProduced === 0) {
+            return {
+              totalProduced: 0,
+              totalCost: 0,
+              totalRevenue: 0,
+              grossMargin: 0,
+              currentProfitability: 0,
+              products: []
+            };
+          }
+          
+          var totalCost = totalProduced * costPerKg;
+          var products = [];
+          var totalRevenue = 0;
+          
+          for (var i = 0; i < draft.products.length; i++) {
+            var p = draft.products[i];
+            var kg = (p.bags * p.bagWeight) + p.remainder;
+            var percent = (kg / totalProduced) * 100;
+            var revenue = kg * p.salePrice;
+            var cost = kg * costPerKg;
+            var margin = revenue - cost;
+            
+            totalRevenue += revenue;
+            
+            products.push({
+              name: p.name,
+              bags: p.bags,
+              remainder: p.remainder,
+              bagWeight: p.bagWeight,
+              salePrice: p.salePrice,
+              constantPrice: p.constantPrice,
+              kg: kg,
+              percent: percent,
+              revenue: revenue,
+              cost: cost,
+              margin: margin
+            });
+          }
+          
+          var grossMargin = totalRevenue - totalCost;
+          var currentProfitability = totalCost > 0 ? (grossMargin / totalCost) * 100 : 0;
+          
+          // Расчёт целевой прибыли
+          var targetMargin = totalCost * (draft.targetProfitability / 100);
+          var neededRevenue = totalCost + targetMargin;
+          
+          // Вычисляем сколько выручки уже есть от константных продуктов
+          var constantRevenue = 0;
+          var nonConstantKg = 0;
+          var nonConstantCurrentRevenue = 0;
+          var nonConstantCount = 0;
+          
+          for (var i = 0; i < products.length; i++) {
+            if (products[i].constantPrice) {
+              constantRevenue += products[i].revenue;
+            } else {
+              nonConstantKg += products[i].kg;
+              nonConstantCurrentRevenue += products[i].revenue;
+              if (products[i].kg > 0) {
+                nonConstantCount++;
+              }
+            }
+          }
+          
+          // Сколько выручки нужно от неконстантных продуктов
+          var remainingRevenue = neededRevenue - constantRevenue;
+          
+          // Сколько дополнительной выручки нужно добавить
+          var additionalRevenueNeeded = remainingRevenue - nonConstantCurrentRevenue;
+          
+          // Надбавка на кг для всех неконстантных продуктов (делим на количество продуктов)
+          var totalPriceIncrease = nonConstantKg > 0 ? additionalRevenueNeeded / nonConstantKg : 0;
+          var priceIncreasePerProduct = nonConstantCount > 0 ? Math.round(totalPriceIncrease / nonConstantCount) : 0;
+          
+          for (var i = 0; i < products.length; i++) {
+            if (products[i].constantPrice) {
+              // Константная цена - не меняется
+              products[i].newPrice = products[i].salePrice;
+              products[i].priceIncrease = 0;
+            } else if (products[i].kg > 0) {
+              // Добавляем надбавку к текущей цене (разделённую на кол-во продуктов)
+              products[i].priceIncrease = priceIncreasePerProduct;
+              products[i].newPrice = products[i].salePrice + priceIncreasePerProduct;
+            } else {
+              products[i].newPrice = products[i].salePrice;
+              products[i].priceIncrease = 0;
+            }
+          }
+          
+          return {
+            totalProduced: totalProduced,
+            totalCost: totalCost,
+            totalRevenue: totalRevenue,
+            grossMargin: grossMargin,
+            currentProfitability: currentProfitability,
+            targetMargin: targetMargin,
+            neededRevenue: neededRevenue,
+            priceIncreasePerProduct: priceIncreasePerProduct,
+            nonConstantCount: nonConstantCount,
+            products: products
+          };
+        }
+      },
+      
+      mutations: {
+        SET_USER_ROLE: function(state, role) {
+          state.user.role = role;
+        },
+        
+        UPDATE_DRAFT_FIELD: function(state, payload) {
+          state.draft[payload.field] = payload.value;
+        },
+        
+        UPDATE_DRAFT_PRODUCT: function(state, payload) {
+          state.draft.products[payload.index][payload.field] = payload.value;
+        }
+      },
+      
+      actions: {
+        changeRole: function(context, role) {
+          context.commit('SET_USER_ROLE', role);
+        },
+        
+        updateDraftField: function(context, payload) {
+          context.commit('UPDATE_DRAFT_FIELD', payload);
+        },
+        
+        updateDraftProduct: function(context, payload) {
+          context.commit('UPDATE_DRAFT_PRODUCT', payload);
+        }
+      }
+    });
+
+    var Sidebar = {
+      template: '\
+        <div>\
+          <div v-if="sidebarOpen" @click="closeSidebar" class="fixed inset-y-0 left-0 bg-slate-800" style="opacity: 0.5; z-index: 40; width: 100vw; height: 100vh;"></div>\
+          <div :class="[\'fixed lg:static inset-y-0 left-0 z-50 w-64 bg-slate-800 text-white min-h-screen p-4 flex flex-col transition-all\', sidebarOpen ? \'translate-x-0\' : \'-translate-x-full lg:translate-x-0\']">\
+            <div class="mb-6">\
+              <h1 class="text-2xl font-bold mb-2">🌾 MillERP</h1>\
+              <p class="text-sm text-slate-400">Система управления</p>\
+            </div>\
+            <nav class="flex-1">\
+              <a @click.prevent="navigateTo(\'dashboard\')" href="#" class="sidebar-link" :class="{ active: currentView === \'dashboard\' }"><span>📊</span> Дашборд</a>\
+              <a @click.prevent="navigateTo(\'draft\')" href="#" class="sidebar-link" :class="{ active: currentView === \'draft\' }"><span>🧮</span> Черновик</a>\
+            </nav>\
+            <div class="border-t border-slate-700 p-4">\
+              <p class="text-white">{{ user.role === "director" ? "Директор" : "Рабочий" }}</p>\
+            </div>\
+          </div>\
+        </div>\
+      ',
+      props: ['sidebarOpen'],
+      inject: ['navigate'],
+      data: function() {
+        return { currentView: 'dashboard' };
+      },
+      computed: {
+        user: function() { return this.$store.state.user; }
+      },
+      methods: {
+        closeSidebar: function() { this.$emit('close'); },
+        navigateTo: function(view) {
+          this.currentView = view;
+          this.navigate(view);
+          this.closeSidebar();
+        }
+      }
+    };
+
+    var Dashboard = {
+      template: '\
+        <div class="p-6">\
+          <h2 class="text-3xl font-bold text-slate-800 mb-2">📊 Дашборд</h2>\
+          <p class="text-slate-600 mb-6">Обзор текущей деятельности</p>\
+          <div class="card text-center" style="padding: 4rem;">\
+            <div style="font-size: 4rem; margin-bottom: 1rem;">🌾</div>\
+            <h3 class="text-2xl font-bold text-slate-800 mb-4">Добро пожаловать в MillERP!</h3>\
+            <p class="text-slate-600 mb-6">Начните с создания первой партии или используйте черновик-калькулятор</p>\
+            <button class="btn-primary" @click="navigate(\'draft\')">🧮 Черновик-калькулятор</button>\
+          </div>\
+        </div>\
+      ',
+      inject: ['navigate']
+    };
+
+    var DraftCalculator = {
+      template: '\
+        <div class="p-6" style="max-width: 1200px; margin: 0 auto;">\
+          <h2 class="text-3xl font-bold text-slate-800 mb-2">🧮 Черновик-калькулятор</h2>\
+          <p class="text-slate-600 mb-6">Тестовая закупка для расчета рентабельности</p>\
+          \
+          <div class="card mb-6">\
+            <h3 class="text-xl font-bold mb-4">⚙️ Параметры тестовой закупки</h3>\
+            <div class="grid grid-cols-1 gap-4" style="grid-template-columns: repeat(3, 1fr);">\
+              <div>\
+                <label class="text-sm font-medium text-slate-600 mb-2" style="display: block;">Тестовый объем (кг)</label>\
+                <input type="number" :value="draft.testKg" @input="updateField(\'testKg\', $event.target.value)" style="width: 100%; padding: 0.75rem; border: 1px solid #cbd5e1; border-radius: 0.5rem;">\
+              </div>\
+              <div>\
+                <label class="text-sm font-medium text-slate-600 mb-2" style="display: block;">Цена закупа (₸/кг)</label>\
+                <input type="number" :value="draft.purchasePrice" @input="updateField(\'purchasePrice\', $event.target.value)" style="width: 100%; padding: 0.75rem; border: 1px solid #cbd5e1; border-radius: 0.5rem;">\
+              </div>\
+              <div>\
+                <label class="text-sm font-medium text-slate-600 mb-2" style="display: block;">Услуга (₸/кг)</label>\
+                <input type="number" :value="draft.serviceCost" @input="updateField(\'serviceCost\', $event.target.value)" style="width: 100%; padding: 0.75rem; border: 1px solid #cbd5e1; border-radius: 0.5rem;">\
+              </div>\
+            </div>\
+            <div class="bg-blue-50 p-4 rounded-lg mt-4">\
+              <p class="text-sm text-blue-600">💡 <strong>Себестоимость:</strong> {{ draft.purchasePrice + draft.serviceCost }} ₸/кг</p>\
+            </div>\
+          </div>\
+          \
+          <div class="card mb-6">\
+            <h3 class="text-xl font-bold mb-4">📦 Полученная продукция</h3>\
+            <div class="space-y-4">\
+              <div v-for="(product, index) in draft.products" :key="index" class="p-4 rounded-lg border-2" :class="product.constantPrice ? \'border-orange-300 bg-orange-50\' : \'border-slate-200\'">\
+                <div class="flex justify-between items-start mb-3">\
+                  <div>\
+                    <h4 class="font-bold text-lg">{{ product.name }}</h4>\
+                    <p class="text-sm text-slate-600">1 мешок = {{ product.bagWeight }} кг</p>\
+                  </div>\
+                  <label class="flex items-center gap-2" style="cursor: pointer;">\
+                    <input type="checkbox" :checked="product.constantPrice" @change="updateProduct(index, \'constantPrice\', $event.target.checked)">\
+                    <span class="text-sm" :class="product.constantPrice ? \'text-orange-600 font-medium\' : \'text-slate-600\'">🔒 Константная цена</span>\
+                  </label>\
+                </div>\
+                <div class="grid gap-3" style="grid-template-columns: repeat(4, 1fr);">\
+                  <div>\
+                    <label class="text-sm font-medium text-slate-600 mb-1" style="display: block;">Мешков</label>\
+                    <input type="number" :value="product.bags" @input="updateProduct(index, \'bags\', parseInt($event.target.value) || 0)" style="width: 100%; padding: 0.5rem; border: 1px solid #cbd5e1; border-radius: 0.5rem;">\
+                  </div>\
+                  <div>\
+                    <label class="text-sm font-medium text-slate-600 mb-1" style="display: block;">Остаток (кг)</label>\
+                    <input type="number" :value="product.remainder" @input="updateProduct(index, \'remainder\', parseInt($event.target.value) || 0)" style="width: 100%; padding: 0.5rem; border: 1px solid #cbd5e1; border-radius: 0.5rem;">\
+                  </div>\
+                  <div>\
+                    <label class="text-sm font-medium text-slate-600 mb-1" style="display: block;">Цена (₸/кг)</label>\
+                    <input type="number" :value="product.salePrice" @input="updateProduct(index, \'salePrice\', parseInt($event.target.value) || 0)" style="width: 100%; padding: 0.5rem; border: 1px solid #cbd5e1; border-radius: 0.5rem;">\
+                  </div>\
+                  <div class="flex items-end">\
+                    <div class="p-3 bg-slate-100 rounded-lg w-full text-center">\
+                      <p class="text-xs text-slate-600">Итого</p>\
+                      <p class="font-bold">{{ product.bags * product.bagWeight + product.remainder }} кг</p>\
+                    </div>\
+                  </div>\
+                </div>\
+              </div>\
+            </div>\
+          </div>\
+          \
+          <div v-if="calculations.totalProduced > 0">\
+            <div class="grid gap-4 mb-6" style="grid-template-columns: repeat(4, 1fr);">\
+              <div class="bg-gradient-blue rounded-xl shadow-lg p-6 text-white">\
+                <h3 class="text-sm mb-1" style="opacity: 0.9;">Произведено</h3>\
+                <p class="text-3xl font-bold">{{ calculations.totalProduced }} кг</p>\
+                <p class="text-sm" style="opacity: 0.75;">Из {{ draft.testKg }} кг</p>\
+              </div>\
+              <div class="bg-gradient-orange rounded-xl shadow-lg p-6 text-white">\
+                <h3 class="text-sm mb-1" style="opacity: 0.9;">Потери</h3>\
+                <p class="text-3xl font-bold">{{ ((1 - calculations.totalProduced / draft.testKg) * 100).toFixed(1) }}%</p>\
+                <p class="text-sm" style="opacity: 0.75;">{{ draft.testKg - calculations.totalProduced }} кг</p>\
+              </div>\
+              <div class="bg-gradient-purple rounded-xl shadow-lg p-6 text-white">\
+                <h3 class="text-sm mb-1" style="opacity: 0.9;">Рентабельность</h3>\
+                <p class="text-3xl font-bold">{{ calculations.currentProfitability.toFixed(1) }}%</p>\
+                <p class="text-sm" style="opacity: 0.75;">Текущая</p>\
+              </div>\
+              <div class="bg-gradient-green rounded-xl shadow-lg p-6 text-white">\
+                <h3 class="text-sm mb-1" style="opacity: 0.9;">Прибыль</h3>\
+                <p class="text-3xl font-bold">{{ (calculations.grossMargin / calculations.totalProduced).toFixed(0) }} ₸/кг</p>\
+                <p class="text-sm" style="opacity: 0.75;">{{ calculations.grossMargin.toLocaleString() }} ₸</p>\
+              </div>\
+            </div>\
+            \
+            <div class="card mb-6">\
+              <h3 class="text-xl font-bold mb-4">📊 Структура производства</h3>\
+              <div class="space-y-3">\
+                <div v-for="product in calculations.products" :key="product.name" class="p-4 bg-slate-50 rounded-lg">\
+                  <div class="flex justify-between items-center mb-2">\
+                    <div class="flex-1">\
+                      <p class="font-medium">{{ product.name }} <span v-if="product.constantPrice" class="text-xs px-2 py-1 bg-orange-100 text-orange-700 rounded">🔒</span></p>\
+                      <p class="text-sm text-slate-600">{{ product.kg }} кг ({{ product.percent.toFixed(1) }}%) • {{ product.salePrice }} ₸/кг</p>\
+                    </div>\
+                    <div class="text-right">\
+                      <p class="text-lg font-bold" :class="product.margin > 0 ? \'text-green-600\' : \'text-red-600\'">{{ product.margin.toLocaleString() }} ₸</p>\
+                    </div>\
+                  </div>\
+                  <div class="w-full bg-slate-200 rounded-lg h-2">\
+                    <div class="bg-blue-600 h-2 rounded-lg" :style="{ width: product.percent + \'%\' }"></div>\
+                  </div>\
+                </div>\
+              </div>\
+            </div>\
+            \
+            <div class="card" style="background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);">\
+              <h3 class="text-xl font-bold mb-4">🎯 Калькулятор целевой рентабельности</h3>\
+              <div class="mb-4">\
+                <label class="text-sm font-medium text-slate-700 mb-2" style="display: block;">Целевая рентабельность: <strong class="text-xl text-blue-600">{{ draft.targetProfitability }}%</strong></label>\
+                <input type="range" :value="draft.targetProfitability" @input="updateField(\'targetProfitability\', $event.target.value)" min="5" max="100" step="5" style="width: 100%;">\
+                <div class="flex justify-between text-xs text-slate-600 mt-1">\
+                  <span>5%</span><span>50%</span><span>100%</span>\
+                </div>\
+              </div>\
+              <div class="bg-blue-50 p-4 rounded-lg mb-4">\
+                <p class="text-blue-600 font-medium">💰 Надбавка: <strong class="text-xl">+{{ calculations.priceIncreasePerProduct }} ₸/кг</strong> на каждый продукт (из {{ calculations.nonConstantCount }} шт.)</p>\
+              </div>\
+              <div class="card">\
+                <h4 class="font-bold mb-3">💰 Новые цены для {{ draft.targetProfitability }}%</h4>\
+                <div class="space-y-2">\
+                  <div v-for="product in calculations.products" :key="product.name" class="flex justify-between items-center p-3 rounded-lg" :class="product.constantPrice ? \'bg-orange-50\' : \'bg-blue-50\'">\
+                    <div>\
+                      <p class="font-medium">{{ product.name }}</p>\
+                      <p class="text-sm text-slate-600">{{ product.kg }} кг</p>\
+                    </div>\
+                    <div class="text-right">\
+                      <p v-if="product.constantPrice" class="text-sm text-orange-600 font-medium">🔒 {{ product.salePrice }} ₸/кг</p>\
+                      <div v-else>\
+                        <p class="text-lg font-bold text-green-600">{{ product.salePrice }} + {{ product.priceIncrease }} = {{ product.newPrice }} ₸/кг</p>\
+                        <p class="text-xs text-green-600">+{{ product.priceIncrease }} ₸ к текущей цене</p>\
+                      </div>\
+                    </div>\
+                  </div>\
+                </div>\
+              </div>\
+            </div>\
+          </div>\
+          \
+          <div v-else class="card text-center" style="padding: 3rem;">\
+            <p class="text-slate-500 text-lg">👆 Введите данные о полученной продукции</p>\
+          </div>\
+        </div>\
+      ',
+      computed: {
+        draft: function() {
+          return this.$store.state.draft;
+        },
+        calculations: function() {
+          return this.$store.getters.draftCalculations;
+        }
+      },
+      methods: {
+        updateField: function(field, value) {
+          this.$store.dispatch('updateDraftField', { field: field, value: parseInt(value) || 0 });
+        },
+        updateProduct: function(index, field, value) {
+          this.$store.dispatch('updateDraftProduct', { index: index, field: field, value: value });
+        }
+      }
+    };
+
+    var App = {
+      template: '\
+        <div class="flex min-h-screen">\
+          <Sidebar :sidebarOpen="sidebarOpen" @close="sidebarOpen = false" />\
+          <div class="flex-1 overflow-auto">\
+            <div class="bg-white p-4 shadow-sm">\
+              <button @click="sidebarOpen = true" class="lg:hidden" style="background: none; border: none; font-size: 1.5rem; cursor: pointer;">☰</button>\
+            </div>\
+            <component :is="currentComponent" />\
+          </div>\
+        </div>\
+      ',
+      components: { Sidebar: Sidebar, Dashboard: Dashboard, DraftCalculator: DraftCalculator },
+      data: function() {
+        return { sidebarOpen: false, currentView: 'dashboard' };
+      },
+      computed: {
+        currentComponent: function() {
+          var components = { 'dashboard': Dashboard, 'draft': DraftCalculator };
+          return components[this.currentView] || Dashboard;
+        }
+      },
+      methods: {
+        navigate: function(view) { this.currentView = view; }
+      },
+      provide: function() {
+        var self = this;
+        return { navigate: function(view) { self.navigate(view); } };
+      }
+    };
+
+    var app = createApp(App);
+    app.use(store);
+    app.mount('#app');
+  </script>
+</body>
+</html>
