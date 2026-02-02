@@ -45,5 +45,8 @@ export default {
   },
   getDailyReport(date) {
     return apiClient.get(`/production/daily/${date}`)
+  },
+  getAnalytics(params) {
+    return apiClient.get('/production/analytics/daily', { params })
   }
 }

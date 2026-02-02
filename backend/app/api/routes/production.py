@@ -110,8 +110,79 @@ def create_production_run(production: ProductionRunCreate, db: Session = Depends
                 remaining_to_deduct -= lot.quantity_kg
                 lot.quantity_kg = 0
     
+    # Если stage 1, вычитаем из партии
+    if production.stage == 1:
+        from app.models.batch import Batch
+        batch = db.query(Batch).filter(Batch.id == production.batch_id).first()
+        if not batch:
+            raise HTTPException(status_code=404, detail="Batch not found")
+        
+        if batch.remaining_kg < total_input_kg:
+            raise HTTPException(
+                status_code=400, 
+                detail=f"Недостаточно сырья в партии. Остаток: {batch.remaining_kg} кг, требуется: {total_input_kg} кг"
+            )
+        
+        batch.remaining_kg -= total_input_kg
+    
     db.commit()
     db.refresh(db_run)
+    
+    # Обновляем дневной отчёт для аналитики
+    from app.models.daily_report import DailyProductionReport
+    import json
+    
+    daily_report = db.query(DailyProductionReport).filter(
+        DailyProductionReport.date == production.date
+    ).first()
+    
+    if not daily_report:
+        daily_report = DailyProductionReport(date=production.date)
+        db.add(daily_report)
+    
+    # Пересчитываем данные за весь день
+    # Получаем все production runs за эту дату
+    day_runs = db.query(ProductionRunModel).filter(
+        ProductionRunModel.date == production.date
+    ).all()
+    
+    total_output = 0
+    stage_1_total = 0
+    stage_2_total = 0
+    products_summary = {}
+    
+    for run in day_runs:
+        for output in run.outputs:
+            total_output += output.total_kg
+            
+            if run.stage == 1:
+                stage_1_total += output.total_kg
+            else:
+                stage_2_total += output.total_kg
+            
+            # Собираем данные по продуктам
+            if output.product_id not in products_summary:
+                products_summary[output.product_id] = {
+                    "product_id": output.product_id,
+                    "product_name": output.product.name,
+                    "total_kg": 0,
+                    "stage_1_kg": 0,
+                    "stage_2_kg": 0
+                }
+            
+            products_summary[output.product_id]["total_kg"] += output.total_kg
+            if run.stage == 1:
+                products_summary[output.product_id]["stage_1_kg"] += output.total_kg
+            else:
+                products_summary[output.product_id]["stage_2_kg"] += output.total_kg
+    
+    daily_report.total_output_kg = total_output
+    daily_report.stage_1_total_kg = stage_1_total
+    daily_report.stage_2_total_kg = stage_2_total
+    daily_report.products_data = list(products_summary.values())
+    
+    db.commit()
+    
     return db_run
 
 
@@ -208,3 +279,64 @@ def get_daily_report(report_date: date, db: Session = Depends(get_db)):
         stage_2_products=stage_2_list
     )
 
+
+@router.get("/analytics/daily", response_model=List[DailyReport])
+def get_analytics_history(
+    start_date: date = None,
+    end_date: date = None,
+    db: Session = Depends(get_db)
+):
+    """Получить историю дневных отчётов для аналитики"""
+    from app.models.daily_report import DailyProductionReport
+    
+    query = db.query(DailyProductionReport)
+    
+    if start_date:
+        query = query.filter(DailyProductionReport.date >= start_date)
+    if end_date:
+        query = query.filter(DailyProductionReport.date <= end_date)
+    
+    reports = query.order_by(DailyProductionReport.date.desc()).all()
+    
+    # Преобразуем в DailyReport схему
+    result = []
+    for report in reports:
+        # Разбиваем products_data на stage 1 и stage 2
+        stage_1_products = []
+        stage_2_products = []
+        all_products = []
+        
+        if report.products_data:
+            for product in report.products_data:
+                # Для общего списка
+                all_products.append({
+                    "product_name": product["product_name"],
+                    "kg": product["total_kg"],
+                    "percent": (product["total_kg"] / report.total_output_kg * 100) if report.total_output_kg > 0 else 0
+                })
+                
+                # Для stage 1
+                if product.get("stage_1_kg", 0) > 0:
+                    stage_1_products.append({
+                        "product_name": product["product_name"],
+                        "kg": product["stage_1_kg"],
+                        "percent": (product["stage_1_kg"] / report.stage_1_total_kg * 100) if report.stage_1_total_kg > 0 else 0
+                    })
+                
+                # Для stage 2
+                if product.get("stage_2_kg", 0) > 0:
+                    stage_2_products.append({
+                        "product_name": product["product_name"],
+                        "kg": product["stage_2_kg"],
+                        "percent": (product["stage_2_kg"] / report.stage_2_total_kg * 100) if report.stage_2_total_kg > 0 else 0
+                    })
+        
+        result.append(DailyReport(
+            date=report.date,
+            total_output_kg=report.total_output_kg,
+            products=all_products,
+            stage_1_products=stage_1_products,
+            stage_2_products=stage_2_products
+        ))
+    
+    return result

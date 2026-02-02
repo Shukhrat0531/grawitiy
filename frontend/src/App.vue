@@ -46,6 +46,7 @@ import ProductsView from './components/ProductsView.vue'
 import BatchesView from './components/BatchesView.vue'
 import ProductionForm from './components/ProductionForm.vue'
 import DraftCalculator from './components/DraftCalculator.vue'
+import AnalyticsView from './components/AnalyticsView.vue'
 
 export default {
   name: 'App',
@@ -54,7 +55,8 @@ export default {
     ProductsView,
     BatchesView,
     ProductionForm,
-    DraftCalculator
+    DraftCalculator,
+    AnalyticsView
   },
   setup() {
     const currentView = ref('dashboard')
@@ -62,6 +64,7 @@ export default {
     
     const menuItems = [
       { name: 'Дашборд', view: 'dashboard', icon: '📊' },
+      { name: 'Аналитика', view: 'analytics', icon: '📈' },
       { name: 'Продукты', view: 'products', icon: '📦' },
       { name: 'Партии', view: 'batches', icon: '🌾' },
       { name: 'Производство', view: 'production', icon: '⚙️' },
@@ -71,6 +74,7 @@ export default {
     const currentComponent = computed(() => {
       const components = {
         dashboard: 'Dashboard',
+        analytics: 'AnalyticsView',
         products: 'ProductsView',
         batches: 'BatchesView',
         production: 'ProductionForm',

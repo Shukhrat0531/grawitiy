@@ -8,7 +8,8 @@ class Batch(Base):
     
     id = Column(Integer, primary_key=True, index=True)
     product_id = Column(Integer, ForeignKey("products.id"), nullable=False)
-    quantity_kg = Column(Float, nullable=False)
+    quantity_kg = Column(Float, nullable=False)  # Исходное количество
+    remaining_kg = Column(Float, nullable=False)  # Остаток партии
     purchase_price_per_kg = Column(Float, nullable=False)
     status = Column(String, default="active")  # active / closed
     created_at = Column(DateTime, default=datetime.utcnow)

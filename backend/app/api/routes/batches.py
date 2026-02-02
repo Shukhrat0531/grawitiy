@@ -28,7 +28,9 @@ def get_active_batch(db: Session = Depends(get_db)):
 def create_batch(batch: BatchCreate, db: Session = Depends(get_db)):
     """Создать новую партию сырья"""
     # Можно создавать несколько активных партий одновременно
-    db_batch = BatchModel(**batch.dict())
+    batch_dict = batch.dict()
+    batch_dict['remaining_kg'] = batch_dict['quantity_kg']  # Изначально остаток = всё количество
+    db_batch = BatchModel(**batch_dict)
     db.add(db_batch)
     db.commit()
     db.refresh(db_batch)
@@ -117,7 +119,8 @@ def close_batch(batch_id: int, db: Session = Depends(get_db)):
         total_revenue=total_revenue,
         total_cost=total_cost,
         profit=profit,
-        profitability_percent=profitability_percent
+        profitability_percent=profitability_percent,
+        profit_per_kg=profit / batch.quantity_kg if batch.quantity_kg > 0 else 0
     )
 
 @router.get("/{batch_id}/statistics", response_model=BatchStatistics)
@@ -185,6 +188,6 @@ def get_batch_statistics(batch_id: int, db: Session = Depends(get_db)):
         total_revenue=total_revenue,
         total_cost=total_cost,
         profit=profit,
-        profitability_percent=profitability_percent
+        profitability_percent=profitability_percent,
+        profit_per_kg=profit / batch.quantity_kg if batch.quantity_kg > 0 else 0
     )
-

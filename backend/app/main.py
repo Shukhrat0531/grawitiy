@@ -11,6 +11,7 @@ from .models.warehouse import Warehouse, StockLot
 from .models.sale import Sale
 from .models.expense import Expense
 from .models.user import User
+from .models.daily_report import DailyProductionReport
 
 # Создаём все таблицы
 Base.metadata.create_all(bind=engine)

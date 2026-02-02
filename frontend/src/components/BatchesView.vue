@@ -36,28 +36,39 @@
     <!-- Active batches -->
     <div v-if="activeBatches.length > 0" class="mb-6">
       <h3 class="text-xl font-bold mb-4">🔥 Активные партии</h3>
-      <div class="space-y-4">
-        <div v-for="batch in activeBatches" :key="batch.id" class="card" style="background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);">
-          <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-4">
-            <div>
-              <p class="text-sm text-slate-600">ID партии</p>
-              <p class="text-xl font-bold">{{ batch.id }}</p>
+      <div v-for="batch in activeBatches" :key="batch.id" class="card mb-4">
+        <div class="flex justify-between items-center gap-4 mb-3">
+          <div class="flex-1">
+            <h4 class="font-bold text-lg">Партия #{{ batch.id }}</h4>
+            <p class="text-sm text-slate-600 mb-2">{{ getProductName(batch.product_id) }}</p>
+            
+            <!-- Остаток партии -->
+            <div class="mb-2">
+              <div class="flex justify-between text-sm mb-1">
+                <span class="font-medium">Остаток:</span>
+                <span class="font-bold text-blue-600">{{ batch.remaining_kg.toLocaleString() }} кг / {{ batch.quantity_kg.toLocaleString() }} кг</span>
+              </div>
+              
+              <!-- Прогресс-бар использования -->
+              <div class="w-full bg-slate-200 rounded-full h-2">
+                <div 
+                  class="h-2 rounded-full transition-all duration-300" 
+                  :style="{ 
+                    width: ((batch.quantity_kg - batch.remaining_kg) / batch.quantity_kg * 100) + '%',
+                    background: batch.remaining_kg < batch.quantity_kg * 0.2 ? 'linear-gradient(90deg, #ef4444 0%, #dc2626 100%)' : 'linear-gradient(90deg, #3b82f6 0%, #2563eb 100%)'
+                  }"
+                ></div>
+              </div>
+              <p class="text-xs text-slate-500 mt-1">
+                Использовано: {{ ((batch.quantity_kg - batch.remaining_kg) / batch.quantity_kg * 100).toFixed(1) }}%
+              </p>
             </div>
-            <div>
-              <p class="text-sm text-slate-600">Количество</p>
-              <p class="text-xl font-bold">{{ batch.quantity_kg.toLocaleString() }} кг</p>
-            </div>
-            <div>
-              <p class="text-sm text-slate-600">Цена закупа</p>
-              <p class="text-xl font-bold">{{ batch.purchase_price_per_kg }} ₸/кг</p>
-            </div>
-            <div>
-              <p class="text-sm text-slate-600">Общая стоимость</p>
-              <p class="text-xl font-bold">{{ (batch.quantity_kg * batch.purchase_price_per_kg).toLocaleString() }} ₸</p>
-            </div>
+            
+            <p class="text-sm text-slate-600">Цена закупа: {{ batch.purchase_price_per_kg }} ₸/кг</p>
+            <p class="text-xs text-slate-400">Создана: {{ new Date(batch.created_at).toLocaleDateString('ru-RU') }}</p>
           </div>
-          <button class="btn-primary" @click="closeBatch(batch.id)" style="background: #dc2626;">
-            ✅ Закрыть партию #{{ batch.id }}
+          <button @click="closeBatch(batch.id)" class="btn-primary" style="width: 140px; height: 50px; padding: 0.5rem 1rem; font-size: 0.875rem;">
+            ✅ Закрыть
           </button>
         </div>
       </div>
@@ -104,6 +115,15 @@
           <h3 class="text-sm mb-1" style="opacity: 0.9;">Рентабельность</h3>
           <p class="text-2xl font-bold">{{ (statisticsData.profitability_percent || 0).toFixed(2) }}%</p>
         </div>
+      </div>
+      
+      <!-- Profit per kg - NEW -->
+      <div class="card mb-4" style="background: linear-gradient(135deg, #ec4899 0%, #be185d 100%); color: white;">
+        <h3 class="text-sm mb-1" style="opacity: 0.9;">💎 Прибыль с 1 кг сырья</h3>
+        <p class="text-4xl font-bold">{{ (statisticsData.profit_per_kg || 0).toLocaleString() }} ₸/кг</p>
+        <p class="text-sm mt-2" style="opacity: 0.85;">
+          {{ (statisticsData.profit_per_kg || 0) >= 0 ? 'Заработано' : 'Убыток' }} с каждого килограмма
+        </p>
       </div>
       
       <h4 class="font-bold mb-3 mt-6">📦 Структура производства</h4>
@@ -267,6 +287,11 @@ export default {
       await productStore.fetchProducts()
     })
     
+    const getProductName = (productId) => {
+      const product = products.value.find(p => p.id === productId)
+      return product ? product.name : `Продукт #${productId}`
+    }
+    
     return {
       batches,
       activeBatches,
@@ -276,7 +301,8 @@ export default {
       createBatch,
       closeBatch,
       closeStatistics,
-      viewBatchDetails
+      viewBatchDetails,
+      getProductName
     }
   }
 }
