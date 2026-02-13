@@ -47,6 +47,9 @@ import BatchesView from './components/BatchesView.vue'
 import ProductionForm from './components/ProductionForm.vue'
 import DraftCalculator from './components/DraftCalculator.vue'
 import AnalyticsView from './components/AnalyticsView.vue'
+import SettingsView from './components/SettingsView.vue'
+import ServicesView from './components/ServicesView.vue'
+import OtherExpensesView from './components/OtherExpensesView.vue'
 
 export default {
   name: 'App',
@@ -56,7 +59,10 @@ export default {
     BatchesView,
     ProductionForm,
     DraftCalculator,
-    AnalyticsView
+    AnalyticsView,
+    SettingsView,
+    ServicesView,
+    OtherExpensesView
   },
   setup() {
     const currentView = ref('dashboard')
@@ -68,7 +74,10 @@ export default {
       { name: 'Продукты', view: 'products', icon: '📦' },
       { name: 'Партии', view: 'batches', icon: '🌾' },
       { name: 'Производство', view: 'production', icon: '⚙️' },
-      { name: 'Черновик', view: 'draft', icon: '🧮' }
+      { name: 'Черновик', view: 'draft', icon: '🧮' },
+      { name: 'Услуги', view: 'services', icon: '🛠️' },
+      { name: 'Прочие расходы', view: 'other-expenses', icon: '💸' },
+      { name: 'Настройки', view: 'settings', icon: '⚙️' }
     ]
     
     const currentComponent = computed(() => {
@@ -78,7 +87,10 @@ export default {
         products: 'ProductsView',
         batches: 'BatchesView',
         production: 'ProductionForm',
-        draft: 'DraftCalculator'
+        draft: 'DraftCalculator',
+        services: 'ServicesView',
+        'other-expenses': 'OtherExpensesView',
+        settings: 'SettingsView'
       }
       return components[currentView.value] || 'Dashboard'
     })

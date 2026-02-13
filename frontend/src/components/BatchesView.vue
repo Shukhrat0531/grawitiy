@@ -126,17 +126,27 @@
         </p>
       </div>
       
-      <h4 class="font-bold mb-3 mt-6">📦 Структура производства</h4>
+      <h4 class="font-bold mb-3 mt-6">📊 Структура производства</h4>
       <div class="space-y-3">
-        <div v-for="product in statisticsData.products_breakdown" :key="product.product_id" class="p-4 bg-slate-50 rounded-lg">
-          <div class="flex justify-between items-center mb-2">
-            <div class="flex-1">
-              <p class="font-medium">{{ product.product_name }}</p>
-              <p class="text-sm text-slate-600">{{ product.total_kg.toLocaleString() }} кг ({{ product.percent.toFixed(1) }}%)</p>
-            </div>
+        <div v-for="product in statisticsData.products_breakdown" :key="product.product_name" class="mb-3">
+          <div class="flex justify-between mb-1">
+            <span :class="product.product_name === 'Потери' ? 'text-orange-600 font-semibold' : ''">
+              {{ product.product_name === 'Потери' ? '⚠️ ' : '' }}{{ product.product_name }}
+            </span>
+            <span class="font-bold" :class="product.product_name === 'Потери' ? 'text-orange-600' : ''">
+              {{ product.total_kg.toLocaleString() }} кг ({{ product.percent.toFixed(1) }}%)
+            </span>
           </div>
-          <div class="w-full bg-slate-200 rounded-lg h-2">
-            <div class="bg-blue-600 h-2 rounded-lg" :style="{ width: product.percent + '%' }"></div>
+          <div class="w-full bg-slate-200 rounded-full h-2">
+            <div 
+              class="h-2 rounded-full" 
+              :style="{ 
+                width: product.percent + '%',
+                background: product.product_name === 'Потери' 
+                  ? 'linear-gradient(90deg, #f97316 0%, #ea580c 100%)' 
+                  : 'linear-gradient(90deg, #3b82f6 0%, #2563eb 100%)'
+              }"
+            ></div>
           </div>
         </div>
       </div>

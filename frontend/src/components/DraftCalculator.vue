@@ -25,7 +25,7 @@
     </div>
     
     <div class="card mb-6">
-      <h3 class="text-xl font-bold mb-4">📦 Пол ученная продукция</h3>
+      <h3 class="text-xl font-bold mb-4">📦 Полученная продукция</h3>
       <div class="space-y-4">
         <div v-for="(product, index) in draftStore.products" :key="index"
              class="p-4 rounded-lg border-2"
@@ -33,7 +33,15 @@
           <div class="flex justify-between items-start mb-3">
             <div>
               <h4 class="font-bold text-lg">{{ product.name }}</h4>
-              <p class="text-sm text-slate-600">1 мешок = {{ product.bagWeight }} кг</p>
+              <div class="flex items-center gap-2 mt-1">
+                <label class="text-sm text-slate-600">1 мешок =</label>
+                <input type="number" :value="product.bagWeight" 
+                       @input="updateProduct(index, 'bagWeight', parseInt($event.target.value) || 0)"
+                       min="1"
+                       class="w-20 px-2 py-1 text-sm border rounded"
+                       style="padding: 0.25rem 0.5rem;">
+                <span class="text-sm text-slate-600">кг</span>
+              </div>
             </div>
             <label class="flex items-center gap-2" style="cursor: pointer;">
               <input type="checkbox" :checked="product.constantPrice"
@@ -122,6 +130,95 @@
         </div>
       </div>
       
+      <!-- Прогноз процентов -->
+      <div class="card mb-6" style="background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%);">
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="text-xl font-bold">📊 Прогноз процентного распределения</h3>
+          <button v-if="!draftStore.forecast" @click="initForecast" class="btn-primary">
+            ✨ Начать прогноз
+          </button>
+        </div>
+        
+        <div v-if="draftStore.forecast">
+          <p class="text-sm text-slate-700 mb-4">
+            Из <strong>{{ draftStore.testKg }} кг</strong> сырья:
+          </p>
+          
+          <div class="space-y-4">
+            <div v-for="(product, index) in draftStore.forecast.products" :key="index"
+                 class="p-4 rounded-lg bg-white border-2"
+                 :class="product.constantPrice ? 'border-orange-300' : 'border-blue-200'">
+              <div class="flex justify-between items-center mb-2">
+                <h4 class="font-bold">
+                  {{ product.name }}
+                  <span v-if="product.constantPrice" class="text-xs px-2 py-1 bg-orange-100 text-orange-700 rounded ml-2">🔒</span>
+                </h4>
+                <div class="text-right">
+                  <p class="text-sm text-slate-600">
+                    Текущий: {{ calculations.products[index]?.percent.toFixed(1) || 0 }}% 
+                    ({{ calculations.products[index]?.kg.toLocaleString() || 0 }} кг)
+                  </p>
+                  <p class="text-sm font-semibold text-blue-600">
+                    Прогноз: {{ product.percent.toFixed(1) }}% 
+                    ({{ (draftStore.testKg * product.percent / 100).toFixed(0) }} кг / 
+                    {{ product.bags }} м + {{ product.remainder.toFixed(1) }} кг)
+                  </p>
+                </div>
+              </div>
+              
+              <div v-if="!product.constantPrice">
+                <input type="range" :value="product.percent"
+                       @input="updateForecastPercent(index, parseFloat($event.target.value))"
+                       min="0" max="100" step="0.5"
+                       class="w-full">
+                <div class="flex justify-between text-xs text-slate-600 mt-1">
+                  <span>0%</span><span>50%</span><span>100%</span>
+                </div>
+              </div>
+              <div v-else class="text-sm text-orange-600">
+                Константная цена - процент не меняется
+              </div>
+              
+              <!-- Изменение -->
+              <div v-if="calculations.products[index]" class="mt-2 text-sm">
+                <span v-if="(draftStore.testKg * product.percent / 100) > calculations.products[index].kg" 
+                      class="text-green-600">
+                  ⬆ +{{ ((draftStore.testKg * product.percent / 100) - calculations.products[index].kg).toFixed(0) }} кг
+                </span>
+                <span v-else-if="(draftStore.testKg * product.percent / 100) < calculations.products[index].kg"
+                      class="text-red-600">
+                  ⬇ -{{ (calculations.products[index].kg - (draftStore.testKg * product.percent / 100)).toFixed(0) }} кг
+                </span>
+                <span v-else class="text-slate-500">
+                  Без изменений
+                </span>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Потери -->
+          <div class="mt-4 p-4 rounded-lg bg-white border-2 border-orange-200">
+            <div class="flex justify-between items-center">
+              <h4 class="font-bold text-orange-600">⚠️ Потери</h4>
+              <p class="text-sm font-semibold text-orange-600">
+                {{ draftStore.forecast.lossPercent.toFixed(1) }}% 
+                ({{ (draftStore.testKg * draftStore.forecast.lossPercent / 100).toFixed(0) }} кг)
+              </p>
+            </div>
+          </div>
+          
+          <!-- Кнопки -->
+          <div class="flex justify-end gap-3 mt-4">
+            <button @click="resetForecast" class="btn-secondary">
+              🔄 Сбросить
+            </button>
+            <button @click="applyForecast" class="btn-primary">
+              ✨ Применить прогноз
+            </button>
+          </div>
+        </div>
+      </div>
+      
       <div class="card" style="background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);">
         <h3 class="text-xl font-bold mb-4">🎯 Калькулятор целевой рентабельности</h3>
         <div class="mb-4">
@@ -192,11 +289,32 @@ export default {
       draftStore.updateProduct(index, field, value)
     }
     
+    const initForecast = () => {
+      draftStore.initializeForecast()
+    }
+    
+    const updateForecastPercent = (index, newPercent) => {
+      draftStore.updateForecastPercent(index, newPercent)
+    }
+    
+    const resetForecast = () => {
+      draftStore.resetForecast()
+    }
+    
+    const applyForecast = () => {
+      draftStore.applyForecast()
+      alert('✅ Прогноз применен! Проверьте новые значения мешков.')
+    }
+    
     return {
       draftStore,
       calculations,
       updateField,
-      updateProduct
+      updateProduct,
+      initForecast,
+      updateForecastPercent,
+      resetForecast,
+      applyForecast
     }
   }
 }

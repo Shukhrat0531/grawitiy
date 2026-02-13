@@ -73,32 +73,29 @@ def close_batch(batch_id: int, db: Session = Depends(get_db)):
                 }
             products_breakdown[output.product_id]["total_kg"] += output.total_kg
     
-    # Рассчитываем потери
+    # Считаем потери
     loss_kg = batch.quantity_kg - total_produced
     loss_percent = (loss_kg / batch.quantity_kg * 100) if batch.quantity_kg > 0 else 0
     
     # Рассчитываем финансовые показатели
-    # 1. Выручка: сумма произведённых товаров по ценам продажи
-    total_revenue = sum(
-        product_data["total_kg"] * product_data["sale_price"] 
-        for product_data in products_breakdown.values()
-    )
-    
-    # 2. Себестоимость: стоимость закупки сырья + накладные расходы
-    purchase_cost = batch.quantity_kg * batch.purchase_price_per_kg
-    total_cost = purchase_cost + total_overhead
-    
-    # 3. Прибыль
+    total_revenue = sum(output.product.sale_price * output.total_kg for run in production_runs for output in run.outputs)
+    total_cost = batch.quantity_kg * batch.purchase_price_per_kg + sum(run.overhead_per_kg * sum(output.total_kg for output in run.outputs) for run in production_runs)
     profit = total_revenue - total_cost
-    
-    # 4. Рентабельность (%)
     profitability_percent = (profit / total_cost * 100) if total_cost > 0 else 0
     
-    # Рассчитываем проценты по продуктам
+    # Рассчитываем проценты по продуктам ОТ ИСХОДНОГО КОЛИЧЕСТВА
     products_list = []
     for product_data in products_breakdown.values():
-        product_data["percent"] = (product_data["total_kg"] / total_produced * 100) if total_produced > 0 else 0
+        product_data["percent"] = (product_data["total_kg"] / batch.quantity_kg * 100) if batch.quantity_kg > 0 else 0
         products_list.append(product_data)
+    
+    # Добавляем потери как отдельный элемент
+    if loss_kg > 0:
+        products_list.append({
+            "product_name": "Потери",
+            "total_kg": loss_kg,
+            "percent": loss_percent
+        })
     
     # Закрываем партию и сохраняем финансовые показатели
     batch.status = "closed"
@@ -172,11 +169,19 @@ def get_batch_statistics(batch_id: int, db: Session = Depends(get_db)):
     profit = total_revenue - total_cost
     profitability_percent = (profit / total_cost * 100) if total_cost > 0 else 0
     
-    # Рассчитываем проценты по продуктам
+    # Рассчитываем проценты по продуктам ОТ ИСХОДНОГО КОЛИЧЕСТВА
     products_list = []
     for product_data in products_breakdown.values():
-        product_data["percent"] = (product_data["total_kg"] / total_produced * 100) if total_produced > 0 else 0
+        product_data["percent"] = (product_data["total_kg"] / batch.quantity_kg * 100) if batch.quantity_kg > 0 else 0
         products_list.append(product_data)
+    
+    # Добавляем потери как отдельный элемент
+    if loss_kg > 0:
+        products_list.append({
+            "product_name": "Потери",
+            "total_kg": loss_kg,
+            "percent": loss_percent
+        })
     
     return BatchStatistics(
         batch_id=batch.id,

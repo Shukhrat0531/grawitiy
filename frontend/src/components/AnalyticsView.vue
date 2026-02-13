@@ -2,6 +2,44 @@
   <div class="p-6">
     <h2 class="text-3xl font-bold mb-6">📈 Аналитика производства</h2>
     
+    <!-- Финансовая сводка -->
+    <div v-if="financialSummary" class="mb-6">
+      <h3 class="text-xl font-bold mb-4">💰 Финансовые показатели за период</h3>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
+        <div class="bg-gradient-blue rounded-xl shadow-lg p-6 text-white">
+          <h4 class="text-sm mb-1" style="opacity: 0.9;">Выручка</h4>
+          <p class="text-3xl font-bold">{{ financialSummary.total_revenue.toLocaleString() }} ₸</p>
+        </div>
+        <div class="bg-gradient-orange rounded-xl shadow-lg p-6 text-white">
+          <h4 class="text-sm mb-1" style="opacity: 0.9;">Себестоимость</h4>
+          <p class="text-3xl font-bold">{{ financialSummary.total_cost.toLocaleString() }} ₸</p>
+        </div>
+        <div class="bg-gradient-green rounded-xl shadow-lg p-6 text-white">
+          <h4 class="text-sm mb-1" style="opacity: 0.9;">Прибыль</h4>
+          <p class="text-3xl font-bold">{{ financialSummary.total_profit.toLocaleString() }} ₸</p>
+        </div>
+        <div class="bg-gradient-purple rounded-xl shadow-lg p-6 text-white">
+          <h4 class="text-sm mb-1" style="opacity: 0.9;">Рентабельность</h4>
+          <p class="text-3xl font-bold">{{ financialSummary.avg_profitability.toFixed(2) }}%</p>
+        </div>
+      </div>
+      
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="card">
+          <h4 class="text-sm text-slate-600 mb-1">Произведено</h4>
+          <p class="text-2xl font-bold text-green-600">{{ financialSummary.total_output_kg.toLocaleString() }} кг</p>
+        </div>
+        <div class="card">
+          <h4 class="text-sm text-slate-600 mb-1">Было сырья</h4>
+          <p class="text-2xl font-bold text-blue-600">{{ financialSummary.total_input_kg.toLocaleString() }} кг</p>
+        </div>
+        <div class="card">
+          <h4 class="text-sm text-slate-600 mb-1">Потери</h4>
+          <p class="text-2xl font-bold text-orange-600">{{ financialSummary.total_loss_kg.toLocaleString() }} кг ({{ financialSummary.loss_percent.toFixed(2) }}%)</p>
+        </div>
+      </div>
+    </div>
+    
     <!-- Фильтр по датам -->
     <div class="card mb-6">
       <h3 class="font-bold mb-3">Фильтр</h3>
@@ -14,7 +52,7 @@
           <label>Конечная дата</label>
           <input type="date" v-model="endDate" class="w-full">
         </div>
-        <button @click="loadAnalytics" class="btn-primary">
+        <button @click="loadAnalytics(); loadFinancialSummary()" class="btn-primary">
           Применить фильтр
         </button>
         <button @click="resetFilter" class="btn-secondary">
@@ -41,8 +79,12 @@
             <div class="space-y-2">
               <div v-for="(product, idx) in report.stage_1_products" :key="'s1-' + idx" class="text-sm">
                 <div class="flex justify-between">
-                  <span>{{ product.product_name }}</span>
-                  <span class="font-bold">{{ product.kg.toLocaleString() }} кг ({{ product.percent.toFixed(1) }}%)</span>
+                  <span :class="product.product_name.includes('Потери') ? 'text-orange-500 font-semibold' : ''">
+                    {{ product.product_name.includes('Потери') ? 'ℹ️ ' : '' }}{{ product.product_name }}
+                  </span>
+                  <span class="font-bold" :class="product.product_name.includes('Потери') ? 'text-orange-500' : ''">
+                    {{ product.kg.toLocaleString() }} кг ({{ product.percent.toFixed(1) }}%)
+                  </span>
                 </div>
               </div>
             </div>
@@ -56,8 +98,12 @@
             <div class="space-y-2">
               <div v-for="(product, idx) in report.stage_2_products" :key="'s2-' + idx" class="text-sm">
                 <div class="flex justify-between">
-                  <span>{{ product.product_name }}</span>
-                  <span class="font-bold">{{ product.kg.toLocaleString() }} кг ({{ product.percent.toFixed(1) }}%)</span>
+                  <span :class="product.product_name.includes('Потери') ? 'text-orange-500 font-semibold' : ''">
+                    {{ product.product_name.includes('Потери') ? 'ℹ️ ' : '' }}{{ product.product_name }}
+                  </span>
+                  <span class="font-bold" :class="product.product_name.includes('Потери') ? 'text-orange-500' : ''">
+                    {{ product.kg.toLocaleString() }} кг ({{ product.percent.toFixed(1) }}%)
+                  </span>
                 </div>
               </div>
             </div>
@@ -80,6 +126,7 @@ export default {
   name: 'AnalyticsView',
   setup() {
     const reports = ref([])
+    const financialSummary = ref(null)
     const startDate = ref('')
     const endDate = ref('')
     
@@ -97,10 +144,24 @@ export default {
       }
     }
     
+    const loadFinancialSummary = async () => {
+      try {
+        const params = {}
+        if (startDate.value) params.start_date = startDate.value
+        if (endDate.value) params.end_date = endDate.value
+        
+        const response = await api.getFinancialSummary(params)
+        financialSummary.value = response.data
+      } catch (error) {
+        console.error('Ошибка загрузки финансовой сводки:', error)
+      }
+    }
+    
     const resetFilter = () => {
       startDate.value = ''
       endDate.value = ''
       loadAnalytics()
+      loadFinancialSummary()
     }
     
     const formatDate = (dateString) => {
@@ -119,13 +180,16 @@ export default {
     
     onMounted(() => {
       loadAnalytics()
+      loadFinancialSummary()
     })
     
     return {
       reports,
+      financialSummary,
       startDate,
       endDate,
       loadAnalytics,
+      loadFinancialSummary,
       resetFilter,
       formatDate,
       calculateStageTotal

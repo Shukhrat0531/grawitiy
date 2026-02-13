@@ -23,12 +23,26 @@
 
         <div v-if="stage === '2'" class="mb-4">
           <label>Входной продукт</label>
-          <select v-model="inputProductId">
+          <select v-model="inputProductId" @change="checkStock">
             <option value="">Выберите продукт</option>
             <option v-for="p in products.filter(p => p.stage === 1)" :key="p.id" :value="p.id">
               {{ p.name }}
             </option>
           </select>
+          
+          <!-- Показываем доступное количество -->
+          <div v-if="inputProductId && availableStock !== null" class="mt-2 p-3 rounded-lg" 
+               :class="availableStock > 0 ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'">
+            <p class="text-sm font-semibold" :class="availableStock > 0 ? 'text-green-700' : 'text-red-700'">
+              {{ availableStock > 0 ? '✓' : '⚠️' }} На складе: {{ availableStock.toLocaleString() }} кг
+            </p>
+            <p v-if="availableStock === 0" class="text-xs text-red-600 mt-1">
+              Продукт отсутствует на складе. Сначала создайте производство этапа 1.
+            </p>
+            <p v-else-if="getTotalProduced() > availableStock" class="text-xs text-red-600 mt-1">
+              ⚠️ Недостаточно продукта! Требуется: {{ getTotalProduced().toLocaleString() }} кг
+            </p>
+          </div>
         </div>
 
         <h4 class="font-bold mb-3">📦 Полученная продукция</h4>
@@ -91,11 +105,12 @@
 </template>
 
 <script>
-import { ref, computed, onMounted } from 'vue'
+import { ref, onMounted, computed, watch } from 'vue'
 import { useBatchStore } from '../stores/batches'
 import { useProductStore } from '../stores/products'
 import { useProductionStore } from '../stores/production'
 import { storeToRefs } from 'pinia'
+import api from '../services/api'
 
 export default {
   name: 'ProductionForm',
@@ -110,10 +125,77 @@ export default {
     const today = ref(new Date().toISOString().split('T')[0])
     const stage = ref('1')
     const inputProductId = ref('')
+    const availableStock = ref(null)
     
     const outputs = ref([
       { product_id: '', bags_count: 0, remainder_kg: 0 }
     ])
+    
+    const STORAGE_KEY = 'production_form_data'
+    
+    // Восстановить данные из localStorage при монтировании
+    const loadFromStorage = () => {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY)
+        if (saved) {
+          const data = JSON.parse(saved)
+          today.value = data.date || today.value
+          stage.value = data.stage || '1'
+          // activeBatch is from store, not directly persisted
+          inputProductId.value = data.input_product_id || ''
+          outputs.value = data.outputs || [{ product_id: '', bags_count: 0, remainder_kg: 0 }]
+        }
+      } catch (error) {
+        console.error('Error loading form data from storage:', error)
+      }
+    }
+    
+    // Сохранить данные в localStorage
+    const saveToStorage = () => {
+      try {
+        const data = {
+          date: today.value,
+          stage: stage.value,
+          // batch_id: activeBatch.value ? activeBatch.value.id : null, // activeBatch is from store, not directly persisted
+          input_product_id: inputProductId.value,
+          outputs: outputs.value
+        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
+      } catch (error) {
+        console.error('Error saving form data to storage:', error)
+      }
+    }
+    
+    // Очистить localStorage после успешного сохранения
+    const clearStorage = () => {
+      localStorage.removeItem(STORAGE_KEY)
+    }
+    
+    // Проверить доступное количество на складе
+    const checkStock = async () => {
+      if (!inputProductId.value || stage.value !== '2') {
+        availableStock.value = null
+        return
+      }
+      
+      try {
+        const response = await api.getProductStock(inputProductId.value)
+        availableStock.value = response.data.available_kg
+      } catch (error) {
+        console.error('Error checking stock:', error)
+        availableStock.value = 0
+      }
+    }
+    
+    // Следить за изменениями и сохранять
+    watch([today, stage, inputProductId, outputs], saveToStorage, { deep: true })
+    
+    // Следить за изменениями outputs для обновления предупреждения
+    watch(outputs, () => {
+      if (stage.value === '2' && inputProductId.value) {
+        // Триггерим пересчет компонента
+      }
+    }, { deep: true })
     
     const addOutput = () => {
       outputs.value.push({ product_id: '', bags_count: 0, remainder_kg: 0 })
@@ -166,9 +248,10 @@ export default {
         await productionStore.createProductionRun(data)
         alert('Отчёт успешно отправлен!')
         
-        // Reset form
+        // Reset form and clear storage
         outputs.value = [{ product_id: '', bags_count: 0, remainder_kg: 0 }]
         inputProductId.value = ''
+        clearStorage()
       } catch (err) {
         console.error('Error submitting report:', err)
         alert('Ошибка при отправке отчёта')
@@ -178,6 +261,10 @@ export default {
     onMounted(async () => {
       await batchStore.fetchActiveBatch()
       await productStore.fetchProducts()
+      loadFromStorage()  // Восстановить данные после загрузки данных
+      if (inputProductId.value) {
+        checkStock()  // Проверить склад при загрузке
+      }
     })
     
     return {
@@ -186,6 +273,7 @@ export default {
       today,
       stage,
       inputProductId,
+      availableStock,
       outputs,
       addOutput,
       removeOutput,
@@ -193,7 +281,8 @@ export default {
       getTotalKg,
       getTotalProduced,
       getPercent,
-      submitReport
+      submitReport,
+      checkStock
     }
   }
 }

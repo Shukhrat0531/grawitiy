@@ -44,3 +44,14 @@ class DailyReport(BaseModel):
     products: List[dict]  # {product_name, kg, percent} - общий список
     stage_1_products: List[dict]  # Продукты этапа 1
     stage_2_products: List[dict]  # Продукты этапа 2
+
+
+class FinancialSummary(BaseModel):
+    total_revenue: float
+    total_cost: float
+    total_profit: float
+    avg_profitability: float
+    total_output_kg: float
+    total_input_kg: float
+    total_loss_kg: float
+    loss_percent: float

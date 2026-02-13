@@ -36,16 +36,26 @@
         <div class="space-y-4">
           <div v-for="(product, index) in report.stage_1_products" :key="'stage1-' + index" 
                class="p-4 rounded-lg border-2 border-blue-200 hover:border-blue-400 transition-colors bg-blue-50">
-            <div class="flex justify-between items-center mb-2">
-              <span class="font-bold text-lg">{{ product.product_name }}</span>
-              <span class="text-2xl font-bold text-blue-600">{{ product.percent.toFixed(1) }}%</span>
-            </div>
-            
-            <!-- Progress bar -->
-            <div class="w-full bg-blue-200 rounded-full h-3 mb-2">
-              <div class="h-3 rounded-full transition-all duration-500" 
-                   style="background: linear-gradient(90deg, #3b82f6 0%, #2563eb 100%);"
-                   :style="{ width: product.percent + '%' }"></div>
+            <div class="mb-3">
+              <div class="flex justify-between mb-1">
+                <span :class="product.product_name.includes('Потери') ? 'text-orange-500 text-sm' : ''">
+                  {{ product.product_name.includes('Потери') ? 'ℹ️ ' : '' }}{{ product.product_name }}
+                </span>
+                <span class="font-bold" :class="product.product_name.includes('Потери') ? 'text-orange-500' : ''">
+                  {{ product.kg.toLocaleString() }} кг ({{ product.percent.toFixed(1) }}%)
+                </span>
+              </div>
+              <div class="w-full bg-slate-200 rounded-full h-2">
+                <div 
+                  class="h-2 rounded-full" 
+                  :style="{ 
+                    width: product.percent + '%',
+                    background: product.product_name.includes('Потери') 
+                      ? 'linear-gradient(90deg, #fb923c 0%, #f97316 100%)' 
+                      : 'linear-gradient(90deg, #3b82f6 0%, #2563eb 100%)'
+                  }"
+                ></div>
+              </div>
             </div>
             
             <div class="flex justify-between text-sm text-slate-600">
